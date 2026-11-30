@@ -268,8 +268,9 @@ __global__ void k_implicit_sphere_collisions(int N, float inv_dt, MetaballGPU* m
 // Ch. 5, Sec. 5.1-5.2 (Figs. 5.4, 5.7) & Sec. 5.4 (Fig. 5.6 Multilayered Stiffness):
 // Global contact force projection onto tissue metaballs + live haptic feedback accumulation.
 __global__ void k_implicit_tool_interaction(int N, float inv_dt, int record_f,
-                                            ToolStateGPU tool, MetaballGPU* mbs, f3* out_haptic_force) {
-    if (tool.mode != 1 && tool.mode != 2) return;
+                                            ToolStateGPU tool,
+                                            MetaballGPU* mbs, f3* out_haptic_force) {
+    if (tool.mode != 1 && tool.mode != 2 && tool.mode != 3) return;
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= N || !mbs[i].active) return;
 
@@ -314,6 +315,30 @@ __global__ void k_implicit_tool_interaction(int N, float inv_dt, int record_f,
                     atomicAdd(&out_haptic_force->y, -f_add.y + 85.0f * pen);
                     atomicAdd(&out_haptic_force->z, 48.0f * pen);
                 }
+            }
+        }
+    } else if (tool.mode == 3) {
+        // 3/8 curved needle puncture & tissue-drag interaction around needle tip.
+        float td = incisionTangentDxDz(tool.needle_z);
+        float invL = 1.0f / sqrtf(1.0f + td * td);
+        float nx = invL, nz = -td * invL;
+        float a = tool.needle_tip_ang;
+        f3 needle_tip = tool.needle_center + f3(nx * sinf(a), -cosf(a), nz * sinf(a)) * tool.needle_rad;
+        f3 tang(nx * cosf(a), sinf(a), nz * cosf(a));
+
+        f3 diff = xi - needle_tip;
+        float dist = diff.norm();
+        float reach = 0.42f + mbs[i].r * 1.15f;
+        if (dist < reach && dist > 1e-5f) {
+            f3 n = diff * (1.0f / dist);
+            float pen = reach - dist;
+            float k_punc = (mbs[i].layer >= 3) ? 260.0f : 180.0f;
+            f_add = n * (k_punc * pen * 0.55f) + tang * (k_punc * pen * 0.35f) - vi * 14.0f;
+            h_add = 260.0f;
+            if (record_f) {
+                atomicAdd(&out_haptic_force->x, -f_add.x);
+                atomicAdd(&out_haptic_force->y, -f_add.y);
+                atomicAdd(&out_haptic_force->z, -f_add.z);
             }
         }
     }
@@ -831,7 +856,7 @@ public:
             k_implicit_reset_iter<<<gN, BS>>>(N_mbs, inv_dt2, 28.0f, d_mbs);
             if (N_links > 0) k_implicit_visco_links<<<gL, BS>>>(N_links, inv_dt, d_links, d_mbs);
             k_implicit_sphere_collisions<<<gN, BS>>>(N_mbs, inv_dt, d_mbs, d_grid);
-            if (tool.mode == 1 || tool.mode == 2) {
+            if (tool.mode == 1 || tool.mode == 2 || tool.mode == 3) {
                 k_implicit_tool_interaction<<<gN, BS>>>(N_mbs, inv_dt, last, tool, d_mbs, d_haptic_force);
             }
             k_implicit_pos_update<<<gN, BS>>>(N_mbs, 0.56f, d_mbs);
