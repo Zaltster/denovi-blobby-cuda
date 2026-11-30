@@ -1,0 +1,21 @@
+{
+  "model": "De Novi (2011) Blobby Soft-Tissue Surgical Simulator (CUDA)",
+  "gpu_name": "NVIDIA GeForce RTX 5090",
+  "sm_arch": "sm_120",
+  "init_metaballs": 4728,
+  "final_active_metaballs": 4988,
+  "recursive_split_events": 59,
+  "blood_metaballs": 7,
+  "max_grid_cell_occupancy": 150,
+  "haptic_physics_4iter_hz": 1802.64,
+  "haptic_physics_8iter_hz": 1201.03,
+  "avg_gpu_physics_ms_per_frame": 8.61783,
+  "avg_gpu_raymarch_ms_per_frame": 6.71057,
+  "gpu_pipeline_fps": 65.2384,
+  "peak_probe_haptic_N": 1.41128,
+  "open_gape_mm": 1.28995,
+  "closed_gape_mm": 0.153594,
+  "final_rms_vel_mm_per_ms": 6.0816e-05,
+  "max_orbit_lip_jitter_mm": 0.000717367,
+  "wall_time_sec": 15.9239
+}
