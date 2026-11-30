@@ -52,14 +52,18 @@ Rather than discretizing soft tissue with a tetrahedral finite-element mesh—wh
 ### 1. Compact $C^2$ Implicit Metaball Geometry *(Thesis Ch. 2, Sec. 2.1, Table 2.1 & Eq. 2.3)*
 Each tissue element $i$ is represented by a sphere at $\mathbf{c}_i \in \mathbb{R}^3$ with physical radius $r_i$, compact cutoff radius $R_{\text{cut},i} = 1.78\,r_i$, and field weight $w_i$. We evaluate a compact-support $C^2$ degree-6 polynomial kernel from the Wyvill *Soft Object* family (Table 2.1, p. 21):
 
-$$\phi_i(\mathbf{p}) = \begin{cases} w_i \left(1 - q^2\right)^3, & q = \dfrac{\|\mathbf{p} - \mathbf{c}_i\|}{R_{\text{cut},i}} < 1 \\ 0, & q \ge 1 \end{cases}$$
+$$
+\phi_i(\mathbf{p}) = \begin{cases} w_i \left(1 - q^2\right)^3, & q = \dfrac{\|\mathbf{p} - \mathbf{c}_i\|}{R_{\text{cut},i}} < 1 \\ 0, & q \ge 1 \end{cases}
+$$
 
 Because $\phi_i(1) = \phi_i'(1) = \phi_i''(1) = 0$, the global scalar field $\Phi(\mathbf{p}) = \sum_i \phi_i(\mathbf{p})$ (Eq. 2.3, p. 22) produces a smooth $C^2$ iso-surface at $\Phi(\mathbf{p}) = \tau = 0.25$ with exact analytic gradients and zero boundary discontinuities. A uniform 3D spatial grid (`64 × 24 × 56`, `MAX_PER_CELL = 256`, peak occupancy `150/256`) bounds neighborhood queries to $O(1)$ per ray sample and per sphere.
 
 ### 2. Viscoelastic Network, Bounding Connection Set & Implicit SPD Integration *(Thesis Ch. 1 Sec. 1.1; Ch. 4 Sec. 4.1)*
 The volar forearm volume is populated with `4,728` hexagonally staggered metaballs spanning four anatomical layers (deep fascia, hypodermis, reticular dermis, epidermis) connected by `49,038` 26-neighbor Kelvin–Voigt viscoelastic links (Fig. 4.3, p. 43):
 
-$$\mathbf{F}_{ab} = \left[k_{ab}\left(\|\mathbf{x}_b - \mathbf{x}_a\| - L_{0,ab}\right) + d_{ab}\,(\mathbf{v}_b - \mathbf{v}_a)\cdot \hat{\mathbf{d}}_{ab}\right]\hat{\mathbf{d}}_{ab}$$
+$$
+\mathbf{F}_{ab} = \left[k_{ab}\left(\|\mathbf{x}_b - \mathbf{x}_a\| - L_{0,ab}\right) + d_{ab}\,(\mathbf{v}_b - \mathbf{v}_a)\cdot \hat{\mathbf{d}}_{ab}\right]\hat{\mathbf{d}}_{ab}
+$$
 
 Dermal links carry an anisotropic Langer’s-line pre-strain (`1.21×` transverse to the incision) so that severing them produces natural physiological wound gape. To prevent sagging and preserve elastic rebound without restricting lateral dermal glide, non-fixed spheres connect to static rest-position ghost anchors implementing the thesis’s **Bounding Connection Set** (Ch. 4, Sec. 4.1, Fig. 4.8, p. 46).
 
@@ -77,7 +81,7 @@ As the scalpel divides reticular dermis metaballs, cohesive fluid metaballs (`Bl
 ### 5. Mesh-Free Curved Cutting via Recursive 6-Sphere Splitting & Closest Link Optimization *(Thesis Ch. 6, Sec. 6.1–6.3)*
 Along an arbitrary curved incision trajectory $x_{\text{cut}}(z) = 10.0 + 0.55\sin(0.62(z - 8.0))$:
 1. **Link Fracture & Severing (Sec. 6.1–6.2):** Links whose stretch exceeds breaking threshold `tb` fracture automatically, and any link straddling the trailing `#15` scalpel edge is severed, tagging adjacent spheres into opposing `cut_group` walls (`-1` / `+1`).
-2. **Recursive 6-Sphere Replacement (Sec. 6.2, Figs. 6.6–6.7, Rules i–iv, p. 72–73):** Touched spheres with $r \ge \text{SPHERE\_MIN\_RAY}$ (`0.22`) are replaced up to depth 2 by an internally linked 6-sphere child pattern with subdivided mass (`parent.mass / 6`) and field-weight conservation (`0.45×` to prevent implicit bulge beads). Spheres below `SPHERE_MIN_RAY` directly on the blade path are deleted.
+2. **Recursive 6-Sphere Replacement (Sec. 6.2, Figs. 6.6–6.7, Rules i–iv, p. 72–73):** Touched spheres with `r >= SPHERE_MIN_RAY` (`0.22`) are replaced up to depth 2 by an internally linked 6-sphere child pattern with subdivided mass (`parent.mass / 6`) and field-weight conservation (`0.45×` to prevent implicit bulge beads). Spheres below `SPHERE_MIN_RAY` directly on the blade path are deleted.
 3. **Closest Link Optimization (Sec. 6.3, Fig. 6.8, p. 76):** Each external link previously attached to a split parent is reconnected strictly to the single **closest** child sphere on the same side of the cut with subdivided stiffness, preventing the combinatorial link blowup analyzed in Tables 6.1–6.2 (p. 75).
 
 ### 6. Direct GPU Implicit Raymarching & Progressive 3-Stage Suture Closure *(Modern CUDA Extensions)*
