@@ -2,6 +2,7 @@
 build/
 out/
 denovi_blobby_cuda
+denovi_blobby_interactive
 *.o
 *.so
 *.a

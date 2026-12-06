@@ -165,6 +165,18 @@ docker run --rm --gpus all -v "$(pwd)/out:/app/out" denovi-blobby-cuda
 
 ---
 
+## Interactive Viewer
+
+An optional real-time OpenGL/freeglut front end drives the same GPU solver and raymarcher live (4-iteration implicit haptic stepping).
+
+```bash
+sudo apt install freeglut3-dev   # or equivalent
+make interactive && ./denovi_blobby_interactive [width height]
+# or: cmake -B build && cmake --build build   (builds it when OpenGL + GLUT are found)
+```
+
+Keys: `0`-`3` select tool (none / probe / scalpel / needle), `Space` or left mouse to engage, `Q`/`E` depth, `C` cinch sutures, `P` pause, `R` reset, `H` help, `Esc` quit.
+
 ## Repository Layout
 ```text
 .
